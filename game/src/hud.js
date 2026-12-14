@@ -151,14 +151,34 @@ function drawForecast(ctx, x, y, w) {
   const lift = Math.min(1, (G.forecastT || 0) * 6);
   const yy = y + (1 - lift) * 18;
   ctx.save(); ctx.globalAlpha = lift;
-  panel(ctx, x, yy, w, 228, 'rgba(46,20,30,0.94)');
+  panel(ctx, x, yy, w, 228, f.lethal ? 'rgba(64,18,26,0.96)' : 'rgba(46,20,30,0.94)');
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 16px Georgia';
-  ctx.fillText('⚔ DAMAGE FORECAST', x + 16, yy + 28);
-  ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 16.5px Georgia';
-  ctx.fillText(`${f.attacker.name} — ${f.ability.icon} ${f.ability.name}`, x + 16, yy + 54);
+  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 17px Georgia';
+  ctx.fillText('⚔ DAMAGE FORECAST', x + 16, yy + 27);
+  if (f.lethal) { // the kill, called before you commit
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,60,40,0.8)'; ctx.shadowBlur = 14;
+    roundRect(ctx, x + w - 104, yy + 9, 88, 26, 13);
+    ctx.fillStyle = '#c22630'; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffe9d2'; ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center';
+    ctx.fillText('☠ LETHAL', x + w - 60, yy + 27);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
+  ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 17px Georgia';
+  ctx.fillText(`${f.attacker.name} — ${f.ability.icon} ${f.ability.name}`, x + 16, yy + 53);
   ctx.fillStyle = '#ffb0a0';
-  ctx.fillText(`→ ${f.defender.name}  (HP ${Math.max(0, f.defender.hp)}/${f.defender.maxHp})`, x + 16, yy + 78);
+  ctx.fillText(`→ ${f.defender.name}  (HP ${Math.max(0, f.defender.hp)}/${f.defender.maxHp})`, x + 16, yy + 76);
+  // defender HP bar with the incoming damage shown as the part that disappears
+  const barW = w - 32, hpFrac = Math.max(0, f.defender.hp / f.defender.maxHp);
+  const afterFrac = Math.max(0, (f.defender.hp - f.damage) / f.defender.maxHp);
+  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+  roundRect(ctx, x + 16, yy + 84, barW, 11, 5); ctx.fill();
+  ctx.fillStyle = '#ff8a3d';
+  if (hpFrac > 0) { roundRect(ctx, x + 16, yy + 84, barW * hpFrac, 11, 5); ctx.fill(); }
+  ctx.fillStyle = '#57d977';
+  if (afterFrac > 0) { roundRect(ctx, x + 16, yy + 84, barW * afterFrac, 11, 5); ctx.fill(); }
   // big readable numbers
   ctx.textAlign = 'center';
   const cols = [
@@ -169,17 +189,20 @@ function drawForecast(ctx, x, y, w) {
   ];
   cols.forEach(([value, label, color], i) => {
     const cx = x + 42 + i * ((w - 60) / 4);
-    ctx.fillStyle = color; ctx.font = 'bold 30px Georgia';
-    ctx.fillText(value, cx, yy + 116);
-    ctx.fillStyle = '#e8d9c0'; ctx.font = 'bold 11px Georgia';
-    ctx.fillText(label, cx, yy + 134);
+    ctx.save();
+    ctx.shadowColor = color; ctx.shadowBlur = 12;
+    ctx.fillStyle = color; ctx.font = 'bold 38px Georgia';
+    ctx.fillText(value, cx, yy + 132);
+    ctx.restore();
+    ctx.fillStyle = '#e8d9c0'; ctx.font = 'bold 11.5px Georgia';
+    ctx.fillText(label, cx, yy + 149);
   });
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffd9a8'; ctx.font = 'bold 13.5px Georgia';
+  ctx.fillStyle = '#ffd9a8'; ctx.font = 'bold 14px Georgia';
   const notes = f.notes.length ? f.notes.join(' · ') : 'Clean shot, no modifiers';
-  wrapText(ctx, notes + (f.lethal ? ' · ☠ LETHAL' : ''), x + 16, yy + 156, w - 32, 17);
-  button(ctx, 'confirm-attack', x + 14, yy + 184, (w - 36) / 2, 34, '✔ ATTACK (Enter)', { primary: true, fontSize: 14.5, glow: 'rgba(255,120,60,0.6)' });
-  button(ctx, 'cancel-attack', x + 22 + (w - 36) / 2, yy + 184, (w - 36) / 2, 34, '✖ Cancel (Esc)', { fontSize: 14.5 });
+  wrapText(ctx, notes, x + 16, yy + 166, w - 32, 16);
+  button(ctx, 'confirm-attack', x + 14, yy + 190, (w - 36) / 2, 32, '✔ ATTACK (Enter)', { primary: true, fontSize: 14.5, glow: 'rgba(255,120,60,0.6)' });
+  button(ctx, 'cancel-attack', x + 22 + (w - 36) / 2, yy + 190, (w - 36) / 2, 32, '✖ Cancel (Esc)', { fontSize: 14.5 });
   ctx.restore();
 }
 
@@ -211,19 +234,21 @@ export function drawHud(ctx) {
     G.log.slice(0, 7).forEach((line, i) => wrapText(ctx, `• ${line}`, px + 16, 342 + i * 23, pw - 32, 16));
   }
   panel(ctx, px, 528, pw, 174);
-  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'left';
-  ctx.fillText('🎮 HOW TO PLAY', px + 16, 554);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 19px Georgia';
+  ctx.fillText('8 CLASSES · 24 ABILITIES', px + 16, 556);
+  ctx.fillStyle = '#ffb36e'; ctx.font = 'bold 16px Georgia';
+  ctx.fillText('11 MAPS · 3 ACTS · 7 ENEMY KINDS', px + 16, 580);
   ctx.fillStyle = '#e8d9c0'; ctx.font = '13.5px Georgia';
   const help = [
-    'Click hero → blue move → click tile',
-    'Keys 1-3 / buttons pick ability',
-    'Click foe in red range → forecast',
-    'Enter confirms · U undo move · E end',
-    'Arrows move cursor · Esc cancels',
-    'Height +2 dmg/level · falls hurt!',
-    'Fire: 4 dmg/round, spreads downwind',
+    '🔵 blue = move · 🔴 red = strike range',
+    '🟠 hatched = fire spreads there next round',
+    'Height +2 dmg/level · ledge falls hurt',
+    'Bubbles = enemy intent · forecast first!',
+    'Click hero → tile → foe · Enter confirms',
+    'Keys 1-3 abilities · U undo · E end turn',
   ];
-  help.forEach((line, i) => ctx.fillText(line, px + 16, 578 + i * 18));
+  help.forEach((line, i) => ctx.fillText(line, px + 16, 606 + i * 17));
   button(ctx, 'undo-move', px + 14, 714, 136, 40, '↩ Undo (U)', { disabled: !(G.selected && G.selected.moved && !G.selected.acted) });
   button(ctx, 'wait-unit', px + 158, 714, 136, 40, '⏸ Wait', { disabled: !(G.selected && !G.selected.acted) });
   // phase banner

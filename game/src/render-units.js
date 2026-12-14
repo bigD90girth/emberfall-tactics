@@ -105,6 +105,13 @@ export function drawUnitFigure(ctx, unit, x, y, scale = 1, opts = {}) {
   ctx.lineTo(8, -40); ctx.quadraticCurveTo(17, -30, 15, 0);
   ctx.quadraticCurveTo(0, 5, -15, 0); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(15,8,24,0.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+  // hard rim light on the fire side, so silhouettes separate from the board
+  ctx.strokeStyle = 'rgba(255,196,120,0.95)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(8, -40); ctx.quadraticCurveTo(17, -30, 15, -2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,230,180,0.55)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, -48, 9.5, -0.9, 0.9); ctx.stroke();
   // sash / chest plate in class colour
   ctx.fillStyle = unit.color;
   ctx.beginPath(); ctx.moveTo(-9, -38); ctx.lineTo(9, -38); ctx.lineTo(5, -24); ctx.lineTo(-5, -24); ctx.closePath(); ctx.fill();
@@ -118,6 +125,12 @@ export function drawUnitFigure(ctx, unit, x, y, scale = 1, opts = {}) {
     ctx.beginPath(); ctx.moveTo(-2, -60); ctx.quadraticCurveTo(12, -66, 14, -54);
     ctx.quadraticCurveTo(6, -58, 0, -54); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#c7cedb'; ctx.fillRect(-10, -54, 20, 5);
+  } else if (unit.kind === 'emberlord') { // horned crown, lit from inside
+    ctx.fillStyle = '#ffd24f'; ctx.shadowColor = '#ff8a3d'; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(-10, -54); ctx.lineTo(-13, -72); ctx.lineTo(-4, -60); ctx.lineTo(0, -76);
+    ctx.lineTo(4, -60); ctx.lineTo(13, -72); ctx.lineTo(10, -54); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
   } else if (unit.kind === 'pyro' || unit.kind === 'cultist') { // tall hat
     ctx.fillStyle = unit.cloak;
     ctx.beginPath(); ctx.moveTo(-11, -54); ctx.lineTo(3, -80); ctx.lineTo(11, -54); ctx.closePath(); ctx.fill();
@@ -152,19 +165,19 @@ export function drawUnitFigure(ctx, unit, x, y, scale = 1, opts = {}) {
 function drawIntentBubble(ctx, unit, sx, sy) {
   if (!unit.intent || G.phase !== 'player') return;
   const label = `${unit.intent.icon} ${unit.intent.damage} → ${unit.intent.targetName}`;
-  ctx.font = 'bold 12.5px Georgia';
-  const w = ctx.measureText(label).width + 16;
-  const x = sx - w / 2, y = sy - 108;
+  ctx.font = 'bold 14px Georgia';
+  const w = ctx.measureText(label).width + 18;
+  const x = sx - w / 2, y = sy - 138;
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-  roundRect(ctx, x, y, w, 22, 11);
+  roundRect(ctx, x, y, w, 25, 12);
   ctx.fillStyle = unit.intent.lethal ? 'rgba(150,26,32,0.94)' : 'rgba(38,20,44,0.92)'; ctx.fill();
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.strokeStyle = unit.intent.lethal ? '#ff8a7a' : 'rgba(255,170,110,0.8)'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(sx - 5, y + 22); ctx.lineTo(sx + 5, y + 22); ctx.lineTo(sx, y + 29); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(sx - 5, y + 25); ctx.lineTo(sx + 5, y + 25); ctx.lineTo(sx, y + 32); ctx.closePath();
   ctx.fillStyle = unit.intent.lethal ? 'rgba(150,26,32,0.94)' : 'rgba(38,20,44,0.92)'; ctx.fill();
   ctx.fillStyle = '#ffe9d2'; ctx.textAlign = 'center';
-  ctx.fillText(label, sx, y + 15.5);
+  ctx.fillText(label, sx, y + 17.5);
   ctx.restore();
 }
 
@@ -175,41 +188,41 @@ export function drawUnits(ctx) {
     const { sx, sy, baseSy, idle } = unitScreenPos(unit);
     // shadow + team ring on the tile
     ctx.fillStyle = 'rgba(10,5,18,0.45)';
-    ctx.beginPath(); ctx.ellipse(sx, baseSy + 4, 21, 8, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx, baseSy + 4, 26, 10, 0, 0, 7); ctx.fill();
     const ringColor = unit.side === 'hero' ? '#57c8ff' : '#ff5a4f';
     ctx.strokeStyle = ringColor; ctx.lineWidth = G.selected === unit ? 3.4 : 2.2;
     ctx.globalAlpha = unit.acted && unit.side === 'hero' ? 0.35 : 0.95;
-    ctx.beginPath(); ctx.ellipse(sx, baseSy + 4, 24, 10, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(sx, baseSy + 4, 30, 12, 0, 0, 7); ctx.stroke();
     ctx.globalAlpha = 1;
     if (G.selected === unit) { // selected-unit juice: glow + bouncing chevron
-      const glow = ctx.createRadialGradient(sx, sy - 30, 6, sx, sy - 30, 58);
+      const glow = ctx.createRadialGradient(sx, sy - 36, 6, sx, sy - 36, 72);
       glow.addColorStop(0, 'rgba(120,210,255,0.4)'); glow.addColorStop(1, 'rgba(120,210,255,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy - 30, 58, 0, 7); ctx.fill();
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy - 36, 72, 0, 7); ctx.fill();
       const bob = Math.sin(G.time * 5) * 4;
       ctx.fillStyle = '#ffe9a8';
-      ctx.beginPath(); ctx.moveTo(sx - 9, sy - 96 + bob); ctx.lineTo(sx + 9, sy - 96 + bob);
-      ctx.lineTo(sx, sy - 84 + bob); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(sx - 11, sy - 122 + bob); ctx.lineTo(sx + 11, sy - 122 + bob);
+      ctx.lineTo(sx, sy - 108 + bob); ctx.closePath(); ctx.fill();
     }
     const lungeX = unit.lunge > 0 ? Math.sin((0.3 - unit.lunge) / 0.3 * Math.PI) * 12 * (unit.side === 'hero' ? 1 : -1) : 0;
     const alpha = unit.dead ? Math.max(0, unit.deathT) : 1;
     ctx.save(); ctx.globalAlpha = alpha;
     if (unit.acted && unit.side === 'hero' && !unit.dead) ctx.filter = 'saturate(0.35) brightness(0.8)';
-    drawUnitFigure(ctx, unit, sx + lungeX, sy + idle);
+    drawUnitFigure(ctx, unit, sx + lungeX, sy + idle, 1.22);
     ctx.restore();
 
     // HP bar + shield + status pips
-    const bw = 46, bx = sx - bw / 2, by = sy - 76;
+    const bw = 58, bx = sx - bw / 2, by = sy - 98;
     ctx.fillStyle = 'rgba(14,8,22,0.85)';
-    roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, 10, 4); ctx.fill();
+    roundRect(ctx, bx - 1.5, by - 1.5, bw + 3, 12, 4); ctx.fill();
     const frac = Math.max(0, unit.hp / unit.maxHp);
     ctx.fillStyle = unit.side === 'hero' ? (frac > 0.35 ? '#57d977' : '#ffb36e') : (frac > 0.35 ? '#ff6e5a' : '#ffb36e');
-    if (frac > 0) { roundRect(ctx, bx, by, bw * frac, 7, 3); ctx.fill(); }
+    if (frac > 0) { roundRect(ctx, bx, by, bw * frac, 9, 3); ctx.fill(); }
     if (unit.shield > 0) {
       ctx.fillStyle = '#9ad8ff';
       roundRect(ctx, bx, by - 6, Math.min(bw, unit.shield * 3), 4, 2); ctx.fill();
     }
-    ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 10.5px Georgia'; ctx.textAlign = 'center';
-    ctx.fillText(`${Math.max(0, unit.hp)}`, sx, by + 6.5);
+    ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center';
+    ctx.fillText(`${Math.max(0, unit.hp)}`, sx, by + 8);
     const pips = [];
     if (unit.burn > 0) pips.push('🔥');
     if (unit.slow > 0) pips.push('❄');
@@ -217,13 +230,13 @@ export function drawUnits(ctx) {
     if (unit.shred > 0) pips.push('🧪');
     if (unit.evade > 0) pips.push('💨');
     if (pips.length) {
-      ctx.font = '12px Georgia';
-      ctx.fillText(pips.join(' '), sx, by - 10);
+      ctx.font = '14px Georgia';
+      ctx.fillText(pips.join(' '), sx, by - 12);
     }
     if (unit.side === 'foe') drawIntentBubble(ctx, unit, sx, sy);
     if (unit.npc) {
       ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center';
-      ctx.fillText('★ MILLER — escort east ★', sx, sy - 92);
+      ctx.fillText('★ MILLER — escort east ★', sx, sy - 118);
     }
   }
 }
@@ -238,25 +251,25 @@ export function drawFloatersAndParticles(ctx) {
   ctx.globalAlpha = 1;
   // ambient embers drifting on the wind
   ctx.fillStyle = 'rgba(255,170,80,0.8)';
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 72; i++) {
     const speed = 14 + (i % 5) * 6;
     const x = ((i * 211 + G.time * speed * (G.wind[0] || 0.4)) % 1320 + 1320) % 1320 - 20;
     const y = 720 - ((i * 137 + G.time * (22 + (i % 4) * 9)) % 640);
     ctx.globalAlpha = 0.25 + ((i * 29) % 10) / 16;
-    ctx.beginPath(); ctx.arc(x, y + Math.sin(G.time * 2 + i) * 6, 1.8 + (i % 3), 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y + Math.sin(G.time * 2 + i) * 6, 2.1 + (i % 3) * 1.1, 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
   for (const f of G.floaters) {
     const tile = tileAt(f.x, f.y);
     const { sx, sy } = iso(f.x, f.y, tile ? tile.height : 0);
-    const rise = f.t * 46, pop = f.t < 0.16 ? 0.6 + (f.t / 0.16) * 0.55 : 1.15 - Math.min(0.15, (f.t - 0.16) * 0.4);
+    const rise = f.t * 54, pop = f.t < 0.16 ? 0.6 + (f.t / 0.16) * 0.55 : 1.15 - Math.min(0.15, (f.t - 0.16) * 0.4);
     ctx.save();
-    ctx.translate(sx, sy - 92 - rise);
+    ctx.translate(sx, sy - 112 - rise);
     ctx.scale(pop, pop);
     ctx.globalAlpha = Math.max(0, 1 - Math.max(0, f.t - 0.85) / 0.45);
-    ctx.font = `bold ${f.big ? 25 : 19}px Georgia`;
+    ctx.font = `bold ${f.big ? 34 : 23}px Georgia`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(18,8,26,0.9)';
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(18,8,26,0.9)';
     ctx.strokeText(f.text, 0, 0);
     ctx.fillStyle = f.color; ctx.fillText(f.text, 0, 0);
     ctx.restore();

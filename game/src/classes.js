@@ -83,6 +83,7 @@ export const ENEMY_KINDS = {
   cultist: { name: 'Ember Cultist', color: '#ff6e4f', cloak: '#5e2430', hp: 19, atk: 9, def: 0, move: 4, speed: 6, weapon: 'staff', range: [1, 3], burn: 2 },
   wolf: { name: 'Ash Wolf', color: '#9a8fa8', cloak: '#3a3644', hp: 16, atk: 7, def: 0, move: 6, speed: 9, weapon: 'fang', range: [1, 1] },
   captain: { name: 'Captain Vess', color: '#ffd24f', cloak: '#6e1f2e', hp: 52, atk: 12, def: 4, move: 4, speed: 8, weapon: 'sword', range: [1, 1], knock: 1 },
+  emberlord: { name: 'The Emberlord', color: '#ff5a2e', cloak: '#2e1226', hp: 42, atk: 11, def: 2, move: 4, speed: 7, weapon: 'staff', range: [1, 3], burn: 2, knock: 1 },
 };
 
 export const classById = (id) => CLASSES.find((c) => c.id === id);

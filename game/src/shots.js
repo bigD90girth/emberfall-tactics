@@ -2,7 +2,7 @@
 // Real renders of the game's own code: a mid-battle moment, frozen for the camera.
 
 import { G, startBattle, tileAt, logLine } from './state.js';
-import { forecast, addFloater } from './combat.js';
+import { forecast, addFloater, burst } from './combat.js';
 import { computeIntents } from './ai.js';
 import { selectUnit, refreshRanges } from './input.js';
 
@@ -21,9 +21,10 @@ function coverShot() {
   const foes = G.units.filter((u) => u.side === 'foe');
   // map foes: raider, bowman, raider, brute, cultist
   place(foes[0], 8, 3, 14); place(foes[1], 10, 4, 18); place(foes[2], 7, 1, 22);
-  place(foes[3], 4, 4, 27); place(foes[4], 9, 6, 12);
+  place(foes[3], 4, 4, 11); place(foes[4], 9, 6, 12);
   foes[3].burn = 2; foes[0].shield = 0; knight.shield = 8;
   ignite(3, 4); ignite(8, 2); ignite(7, 3); ignite(2, 6);
+  ignite(6, 6); ignite(6, 2); ignite(2, 2); ignite(7, 7);
   G.round = 4;
   G.log = [];
   logLine('Pyromancer Ember Bolt → Cinder Brute −9, burning!');
@@ -35,6 +36,11 @@ function coverShot() {
   refreshRanges();
   G.forecast = forecast(lancer, foes[3], lancer.abilities[1]);
   G.forecastT = 1;
+  // the kill moment, frozen mid-lunge: brute flashing, sparks in the air
+  lancer.lunge = 0.16; foes[3].flash = 0.1;
+  burst(foes[3].x, foes[3].y, '#ffb36e', 26, 95);
+  burst(foes[0].x, foes[0].y, '#ffd24f', 16, 75);
+  for (const p of G.particles) p.t = 0.12 + (p.vx % 1 + 1) % 1 * 0.4;
   addFloater(foes[0], '−9', '#ffd24f', true);
   addFloater(knight, '🛡 +8', '#9ad8ff');
   freezeFloaters();
@@ -59,7 +65,7 @@ function summitShot() {
   refreshRanges();
   G.forecast = forecast(knight, foes[4], knight.abilities[1]);
   G.forecastT = 1;
-  addFloater(foes[0], '−11 CRIT!', '#ff9a3d', true);
+  addFloater(foes[0], '−11 CRIT!', '#ff9a3d');
   freezeFloaters();
   G.message = ''; G.messageT = 0;
 }

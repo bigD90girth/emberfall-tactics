@@ -1,5 +1,5 @@
 // main.js — Emberfall Tactics entry point: canvas, game loop, screen routing.
-// A 4-unit squad defends a burning hilltop village across 10 maps in 3 acts.
+// A 4-unit squad defends a burning hilltop village across 11 maps in 3 acts.
 // Height and spreading fire decide every battle.
 
 import { G } from './state.js';

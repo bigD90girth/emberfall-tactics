@@ -37,9 +37,10 @@ follow the same flow as mouse clicks.
 - **8 classes, 24 abilities** — Knight, Archer, Pyromancer, Cleric, Rogue, Lancer,
   Warden, Alchemist. Ledge shoves, ember volleys, fire walls, binding roots, oil
   slicks you ignite yourself, a smoke step that grants a second move.
-- **10 maps, 3 acts** — the village, terraced fields, the summit shrine. Objectives
+- **11 maps, 3 acts** — the village, terraced fields, the summit shrine. Objectives
   rotate: rout the raiders, hold the gate for 6 rounds, escort the miller to the
-  bridge, seize the shrine.
+  bridge, seize the shrine. Beat Captain Vess on map 10 and the Emberlord climbs
+  out of the ashes for one more fight, because of course he does.
 - **Fire that spreads** with a shown wind direction and a hatched preview, plus
   burning ground, burning units, oil, and a cleric who can douse a whole area.
 - **Height everywhere** — elevation levels with cliff faces, uphill hit penalties,

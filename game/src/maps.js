@@ -1,4 +1,4 @@
-// maps.js — ten campaign maps in three acts: village, terraced fields, summit shrine.
+// maps.js — eleven campaign maps in three acts: village, terraced fields, summit shrine.
 // Terrain letters: . grass  p path  f forest  h house  c crops  s stone  r rock
 //                  w water  b bridge  g gate   t shrine  o oil-soaked ground
 // Height rows are digits 0-3: higher ground hits harder, sees farther, burns last.
@@ -154,5 +154,19 @@ export const MAPS = [
     heroes: [[1, 3], [1, 5], [0, 4], [2, 4]],
     foes: [['captain', 9, 4], ['brute', 8, 2], ['cultist', 10, 6], ['bowman', 10, 1], ['raider', 7, 6], ['raider', 7, 2]],
     fires: [[3, 4], [1, 3], [1, 5]],
+  },
+  {
+    name: '11 · Ashes of the Summit', act: 'Act III — The Summit', objective: 'rout', wind: [1, 0],
+    goal: 'The Emberlord rises from the ashes — put the fire out for good',
+    terrain: [
+      'ffcc.sst.ccf', 'f.cc.osst.c.', '..cc.ssttcc.', '.f..sstts.f.', 'cc.o.ttt.o.c',
+      '.f..sstts.f.', '..cc.ssttcc.', 'f.cc.osst.c.', 'ffcc.sst.ccf',
+    ],
+    heights: ['000011222100', '000011222100', '000011233210', '000011233210', '000112333210',
+      '000011233210', '000011233210', '000011222100', '000011222100'],
+    heroes: [[1, 3], [1, 5], [0, 4], [2, 4]],
+    foes: [['emberlord', 9, 4], ['raider', 8, 2], ['cultist', 10, 6],
+      ['wolf', 7, 7], ['raider', 7, 1]],
+    fires: [[4, 1], [4, 7], [3, 4]],
   },
 ];

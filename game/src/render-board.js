@@ -65,6 +65,21 @@ export function drawBackdrop(ctx, W, H) {
     ctx.fillRect(x + 14, y + 16, 7, 9); ctx.fillRect(x + w - 24, y + 24, 7, 9);
     ctx.fillStyle = '#1a0f28';
   }
+  // foreground pine silhouettes framing the bottom corners (depth layer)
+  ctx.fillStyle = '#130920';
+  for (const [bx, s] of [[26, 1.5], [86, 1.05], [150, 1.3], [228, 0.85], [1058, 0.9], [1136, 1.35], [1218, 1.1]]) {
+    const by = H + 6;
+    ctx.fillRect(bx - 4 * s, by - 46 * s, 8 * s, 48 * s);
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(bx - (34 - i * 8) * s, by - 34 * s - i * 30 * s);
+      ctx.lineTo(bx, by - 92 * s - i * 30 * s);
+      ctx.lineTo(bx + (34 - i * 8) * s, by - 34 * s - i * 30 * s);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,170,100,0.20)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(bx, by - 152 * s); ctx.lineTo(bx + 18 * s, by - 94 * s); ctx.stroke();
+  }
 }
 
 const TOP_COLORS = {
@@ -123,6 +138,7 @@ function drawTile(ctx, tile, t) {
 function drawTerrainProp(ctx, tile, sx, sy, t) {
   const d = tile.deco;
   ctx.save();
+  ctx.translate(sx, sy); ctx.scale(1.12, 1.12); ctx.translate(-sx, -sy);
   if (tile.ch === 'f') { // pine trees = cover
     for (const [ox, s] of [[-14, 1], [10, 0.8], [0, 0.62]]) {
       const bx = sx + ox, by = sy + 4 - (s === 0.62 ? 8 : 0);
@@ -224,13 +240,24 @@ function drawTerrainProp(ctx, tile, sx, sy, t) {
 
 function drawFire(ctx, tile, t) {
   const { sx, sy } = iso(tile.x, tile.y, tile.height);
-  const glow = ctx.createRadialGradient(sx, sy - 8, 4, sx, sy - 8, 62);
-  glow.addColorStop(0, 'rgba(255,150,50,0.55)'); glow.addColorStop(1, 'rgba(255,90,30,0)');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy - 8, 62, 0, 7); ctx.fill();
-  for (let i = 0; i < 5; i++) {
-    const ox = -20 + i * 10, phase = t * 7 + i * 1.7 + tile.x * 3 + tile.y;
-    const hgt = 30 + Math.sin(phase) * 9 + (i === 2 ? 14 : 0);
-    const sway = Math.sin(phase * 0.8) * 5 + G.wind[0] * 6;
+  const glow = ctx.createRadialGradient(sx, sy - 10, 4, sx, sy - 10, 86);
+  glow.addColorStop(0, 'rgba(255,160,55,0.62)'); glow.addColorStop(0.55, 'rgba(255,105,35,0.28)');
+  glow.addColorStop(1, 'rgba(255,90,30,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy - 10, 86, 0, 7); ctx.fill();
+  // smoke column leaning downwind, so the wind reads even without the arrow
+  for (let i = 0; i < 4; i++) {
+    const rise = ((t * 16 + i * 23 + tile.x * 7 + tile.y * 11) % 92);
+    const a = 0.20 * (1 - rise / 92);
+    ctx.fillStyle = `rgba(52,40,58,${a.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(sx + G.wind[0] * rise * 0.55 + Math.sin(t + i * 2) * 4, sy - 44 - rise,
+      13 + rise * 0.24, 8 + rise * 0.13, 0, 0, 7);
+    ctx.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const ox = -27 + i * 9, phase = t * 7.5 + i * 1.7 + tile.x * 3 + tile.y;
+    const hgt = 40 + Math.sin(phase) * 11 + (i === 3 ? 20 : i % 2 ? 7 : 0);
+    const sway = Math.sin(phase * 0.8) * 6 + G.wind[0] * 9;
     const flame = ctx.createLinearGradient(sx + ox, sy + 8, sx + ox, sy - hgt);
     flame.addColorStop(0, 'rgba(255,90,25,0.95)'); flame.addColorStop(0.55, 'rgba(255,160,45,0.9)');
     flame.addColorStop(1, 'rgba(255,230,140,0.15)');
@@ -247,8 +274,16 @@ function drawFire(ctx, tile, t) {
     ctx.quadraticCurveTo(sx + ox + 3.5, sy - hgt * 0.35, sx + ox + 3.5, sy + 7);
     ctx.closePath(); ctx.fill();
   }
-  ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'center';
-  ctx.fillText('🔥', sx, sy - 34 - Math.sin(t * 5 + tile.x) * 2);
+  // sparks torn off the flame tips, drifting downwind
+  for (let i = 0; i < 9; i++) {
+    const life = ((t * (0.55 + (i % 3) * 0.22) + i * 0.37 + tile.x * 0.61 + tile.y * 0.43) % 1);
+    const ex = sx + Math.sin(i * 12.9 + tile.x) * 22 + G.wind[0] * life * 46;
+    const ey = sy - 18 - life * 74;
+    ctx.globalAlpha = (1 - life) * 0.95;
+    ctx.fillStyle = i % 3 ? '#ffb36e' : '#ffe9a8';
+    ctx.beginPath(); ctx.arc(ex, ey, 2.6 - life * 1.5, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function overlayTile(ctx, tile, fill, stroke) {
@@ -300,15 +335,22 @@ export function drawBoard(ctx, t) {
   // movement (blue) and attack (red) ranges: tinted, board stays readable
   for (const { tile } of G.moveTiles.values()) {
     if (G.selected && tile.x === G.selected.x && tile.y === G.selected.y) continue;
-    overlayTile(ctx, tile, 'rgba(70,150,255,0.20)', 'rgba(150,205,255,0.75)');
+    overlayTile(ctx, tile, 'rgba(70,150,255,0.27)', 'rgba(165,215,255,0.92)');
   }
   for (const key of G.attackTiles) {
     const [x, y] = key.split(',').map(Number);
     const tile = tileAt(x, y);
-    overlayTile(ctx, tile, 'rgba(255,60,50,0.34)', 'rgba(255,140,115,0.95)');
+    overlayTile(ctx, tile, 'rgba(255,60,50,0.42)', 'rgba(255,155,125,1)');
   }
 
   for (const tile of sorted) if (tile.fire > 0) drawFire(ctx, tile, t);
+
+  // dusk grade: warm centre, darkened corners — the board is the lit stage
+  const grade = ctx.createRadialGradient(470, 410, 180, 470, 410, 760);
+  grade.addColorStop(0, 'rgba(255,170,90,0.07)');
+  grade.addColorStop(0.62, 'rgba(20,10,34,0)');
+  grade.addColorStop(1, 'rgba(12,6,24,0.42)');
+  ctx.fillStyle = grade; ctx.fillRect(0, 0, 1280, 800);
 
   // keyboard cursor + hover
   const cursorTile = tileAt(G.cursor.x, G.cursor.y);

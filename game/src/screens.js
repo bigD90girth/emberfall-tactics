@@ -25,7 +25,7 @@ export function drawTitle(ctx) {
   showcase.forEach((id, i) => {
     const cls = CLASSES.find((c) => c.id === id);
     const fake = { side: 'hero', kind: id, color: cls.color, cloak: cls.cloak, weapon: cls.weapon, flash: 0 };
-    const x = 190 + i * 128, y = 668 + Math.sin(G.time * 2 + i) * 4;
+    const x = 190 + i * 128, y = 694 + Math.sin(G.time * 2 + i) * 4;
     ctx.fillStyle = 'rgba(10,5,18,0.5)';
     ctx.beginPath(); ctx.ellipse(x, y + 6, 34, 11, 0, 0, 7); ctx.fill();
     drawUnitFigure(ctx, fake, x, y, 1.45);
@@ -37,13 +37,14 @@ export function drawTitle(ctx) {
   ctx.fillStyle = '#fff4e0'; ctx.font = 'italic 21px Georgia'; ctx.textAlign = 'center';
   ctx.fillText('Height and spreading fire decide the battle. Defend the burning hilltop village.', 640, 308);
   ctx.fillStyle = '#ffd9a8'; ctx.font = 'bold 17px Georgia';
-  ctx.fillText('8 classes · 24 abilities · 10 maps · 3 acts · enemy intents · damage forecasts · ledge knockback', 640, 342);
+  ctx.fillText('8 classes · 24 abilities · 11 maps · 3 acts · enemy intents · damage forecasts · ledge knockback', 640, 342);
   panel(ctx, 340, 372, 600, 118);
-  ctx.fillStyle = '#e8d9c0'; ctx.font = '16px Georgia';
+  ctx.fillStyle = '#e8d9c0'; ctx.font = '16px Georgia'; ctx.textAlign = 'left';
   wrapText(ctx, 'Pick a squad of 4. Blue tiles move, red tiles strike. Fire spreads downwind every round — lure raiders into the burn, hold the high ground, and knock them off the terraces.', 640 - 272, 404, 544, 22);
   button(ctx, 'to-roster', 490, 512, 300, 58, '⚔  BEGIN THE DEFENCE', { primary: true, fontSize: 20, glow: 'rgba(255,140,60,0.6)' });
   ctx.fillStyle = '#c9b8a8'; ctx.font = '14px Georgia';
-  ctx.fillText('Mouse + keyboard · click hero, click tile, confirm the forecast · E ends turn', 640, 606);
+  ctx.textAlign = 'center';
+  ctx.fillText('Mouse + keyboard · click hero, click tile, confirm the forecast · E ends turn', 640, 602);
 }
 
 export function drawRoster(ctx) {
@@ -186,7 +187,7 @@ export function drawCampaignWon(ctx) {
   ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 24px Georgia';
   ctx.fillText(`Captain Vess is routed. The village still stands.`, 640, 300);
   ctx.fillStyle = '#ffd24f'; ctx.font = 'bold 34px Georgia';
-  ctx.fillText(`★ ${total} / 30 stars across 10 maps`, 640, 356);
+  ctx.fillText(`★ ${total} / 33 stars across 11 maps`, 640, 356);
   ctx.fillStyle = '#e8d9c0'; ctx.font = '17px Georgia';
   ctx.fillText(MAPS.map((m, i) => `${i + 1}:${'★'.repeat(G.stars[i] || 0) || '—'}`).join('   '), 640, 400);
   button(ctx, 'new-campaign', 470, 460, 340, 58, '↻ NEW CAMPAIGN', { primary: true, fontSize: 20, glow: 'rgba(255,200,90,0.6)' });

@@ -3,11 +3,11 @@
 import { G, tileAt, unitAt, terrainOf } from './state.js';
 import { MAP_W, MAP_H } from './maps.js';
 
-export const TILE_W = 88;
-export const TILE_H = 44;
-export const ORIGIN_X = 472;
-export const ORIGIN_Y = 202;
-export const HEIGHT_PX = 14;
+export const TILE_W = 96;
+export const TILE_H = 48;
+export const ORIGIN_X = 424;
+export const ORIGIN_Y = 186;
+export const HEIGHT_PX = 16;
 
 export function iso(x, y, height = 0) {
   return {
