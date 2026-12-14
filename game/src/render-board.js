@@ -22,6 +22,13 @@ export function panel(ctx, x, y, w, h, fill = 'rgba(24,16,38,0.88)') {
   ctx.strokeStyle = 'rgba(255,196,110,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
   roundRect(ctx, x + 4, y + 4, w - 8, h - 8, 9);
   ctx.strokeStyle = 'rgba(255,196,110,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+  // FFT-style gold corner brackets
+  ctx.strokeStyle = 'rgba(232,182,76,0.9)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (const [cx, cy, dx, dy] of [[x+3,y+3,1,1],[x+w-3,y+3,-1,1],[x+3,y+h-3,1,-1],[x+w-3,y+h-3,-1,-1]]) {
+    ctx.beginPath(); ctx.moveTo(cx + dx*13, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy*13); ctx.stroke();
+    ctx.fillStyle = 'rgba(232,182,76,0.95)';
+    ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, 7); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -82,13 +89,15 @@ export function drawBackdrop(ctx, W, H) {
   }
 }
 
+// Wargroove-range saturated tops (deep dive): board luminance up, dusk stays
+// in the backdrop so tiles and units pop like a lit stage.
 const TOP_COLORS = {
-  '.': ['#5d7a3a', '#6d8a44'], p: ['#9a7d55', '#a98a5f'], f: ['#3f6636', '#4a7440'],
-  h: ['#7a5a44', '#86664e'], c: ['#b08a3e', '#c09a48'], s: ['#8a7f74', '#978b80'],
-  r: ['#6e6672', '#7c7482'], w: ['#2e6e8a', '#37809c'], b: ['#8a6844', '#99744e'],
-  g: ['#7a5a44', '#86664e'], t: ['#a89a86', '#b5a892'], o: ['#4a3a30', '#56443a'],
+  '.': ['#6fa843', '#8cc255'], p: ['#b98a56', '#d9b078'], f: ['#4a7d3a', '#5d9a48'],
+  h: ['#9a7a52', '#b08d5e'], c: ['#d9a94e', '#f0c96a'], s: ['#9a8f7d', '#b8ab94'],
+  r: ['#7d7488', '#968ca3'], w: ['#2e8fb8', '#5fc8e8'], b: ['#a87c4e', '#c09468'],
+  g: ['#9a7a52', '#b08d5e'], t: ['#c4b294', '#d8c6a4'], o: ['#5a4636', '#6e5744'],
 };
-const SIDE_COLORS = ['#4a3527', '#5a4030', '#6b4c36', '#7c583e'];
+const SIDE_COLORS = ['#5a4030', '#6e4c36', '#7f5a3e', '#916846'];
 
 function diamond(ctx, sx, sy, inset = 0) {
   const w = TILE_W / 2 - inset, h = TILE_H / 2 - inset / 2;
@@ -113,13 +122,25 @@ function drawTile(ctx, tile, t) {
     ctx.moveTo(sx + TILE_W / 2, sy); ctx.lineTo(sx, sy + TILE_H / 2);
     ctx.lineTo(sx, sy + TILE_H / 2 + drop); ctx.lineTo(sx + TILE_W / 2, sy + drop);
     ctx.closePath(); ctx.fill();
-    // strata lines on the cliff
-    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.4;
-    for (let i = 1; i <= tile.height; i++) {
-      const yy = sy + i * HEIGHT_PX;
-      ctx.beginPath(); ctx.moveTo(sx - TILE_W / 2 + 4, yy); ctx.lineTo(sx, yy + TILE_H / 2 - 2);
-      ctx.lineTo(sx + TILE_W / 2 - 4, yy); ctx.stroke();
+    // brick courses + staggered seams on the cliff face (FFT terrain material)
+    ctx.strokeStyle = 'rgba(30,16,10,0.4)'; ctx.lineWidth = 1.5;
+    for (let i = 1; i <= tile.height * 2; i++) {
+      const yy = sy + i * HEIGHT_PX / 2;
+      ctx.beginPath(); ctx.moveTo(sx - TILE_W / 2 + 3, yy); ctx.lineTo(sx, yy + TILE_H / 2 - 2);
+      ctx.lineTo(sx + TILE_W / 2 - 3, yy); ctx.stroke();
+      for (let j = 0; j < 3; j++) {
+        const off = ((tile.x * 7 + tile.y * 13 + i * 5 + j * 17) % 26) - 13;
+        ctx.beginPath();
+        ctx.moveTo(sx + off - 20, yy - HEIGHT_PX / 2 + 8); ctx.lineTo(sx + off - 20, yy + 6);
+        ctx.moveTo(sx + off + 20, yy - HEIGHT_PX / 2 + 8); ctx.lineTo(sx + off + 20, yy + 6);
+        ctx.stroke();
+      }
     }
+    ctx.fillStyle = 'rgba(255,214,150,0.20)'; // sunlit right face
+    ctx.beginPath();
+    ctx.moveTo(sx + TILE_W / 2, sy); ctx.lineTo(sx, sy + TILE_H / 2);
+    ctx.lineTo(sx, sy + TILE_H / 2 + drop); ctx.lineTo(sx + TILE_W / 2, sy + drop);
+    ctx.closePath(); ctx.fill();
   }
   const [c1, c2] = TOP_COLORS[tile.ch] || TOP_COLORS['.'];
   diamond(ctx, sx, sy);
@@ -127,7 +148,28 @@ function drawTile(ctx, tile, t) {
   grad.addColorStop(0, tile.scorched ? '#33302e' : c2);
   grad.addColorStop(1, tile.scorched ? '#242220' : c1);
   ctx.fillStyle = grad; ctx.fill();
-  ctx.strokeStyle = 'rgba(20,12,28,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // per-tile material texture: speckles, lit top edge, shaded bottom edge
+  ctx.save(); diamond(ctx, sx, sy); ctx.clip();
+  const seed = tile.x * 73 + tile.y * 149;
+  for (let i = 0; i < 14; i++) {
+    const px = sx - 36 + ((seed * (i + 3) * 37) % 72);
+    const py = sy - 16 + ((seed * (i + 5) * 53) % 32);
+    ctx.fillStyle = i % 3 ? 'rgba(255,240,200,0.13)' : 'rgba(20,30,10,0.16)';
+    ctx.beginPath(); ctx.ellipse(px, py, 3.4, 1.7, 0, 0, 7); ctx.fill();
+  }
+  if (tile.ch === 's' || tile.ch === 't') { // stone slab cracks
+    ctx.strokeStyle = 'rgba(60,50,40,0.28)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(sx - 30, sy + 2); ctx.lineTo(sx - 8, sy - 6); ctx.lineTo(sx + 14, sy + 3);
+    ctx.moveTo(sx - 8, sy - 6); ctx.lineTo(sx - 2, sy + 12); ctx.stroke();
+    ctx.fillStyle = 'rgba(90,140,70,0.5)'; // moss in the cracks
+    ctx.beginPath(); ctx.ellipse(sx - 14, sy + 6, 6, 2.6, 0, 0, 7);
+    ctx.ellipse(sx + 18, sy - 4, 5, 2.2, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(20,12,28,0.55)'; ctx.lineWidth = 1.4; diamond(ctx, sx, sy); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,236,190,0.5)'; ctx.lineWidth = 1.8; // lit NW edge
+  ctx.beginPath(); ctx.moveTo(sx - TILE_W / 2 + 2, sy); ctx.lineTo(sx, sy - TILE_H / 2 + 1);
+  ctx.lineTo(sx + TILE_W / 2 - 2, sy); ctx.stroke();
   if (tile.height > 0) { // rim light on high ground
     diamond(ctx, sx, sy, 2);
     ctx.strokeStyle = 'rgba(255,214,150,0.35)'; ctx.stroke();
@@ -139,29 +181,91 @@ function drawTerrainProp(ctx, tile, sx, sy, t) {
   const d = tile.deco;
   ctx.save();
   ctx.translate(sx, sy); ctx.scale(1.12, 1.12); ctx.translate(-sx, -sy);
-  if (tile.ch === 'f') { // pine trees = cover
-    for (const [ox, s] of [[-14, 1], [10, 0.8], [0, 0.62]]) {
-      const bx = sx + ox, by = sy + 4 - (s === 0.62 ? 8 : 0);
-      ctx.fillStyle = '#4a3220'; ctx.fillRect(bx - 2, by - 8 * s, 4, 9 * s);
-      for (let i = 0; i < 3; i++) {
-        ctx.fillStyle = ['#274d2e', '#2f5c36', '#39703f'][i];
-        ctx.beginPath();
-        ctx.moveTo(bx - (15 - i * 4) * s, by - 6 * s - i * 9 * s);
-        ctx.lineTo(bx, by - 24 * s - i * 9 * s);
-        ctx.lineTo(bx + (15 - i * 4) * s, by - 6 * s - i * 9 * s);
-        ctx.closePath(); ctx.fill();
+  if (tile.ch === 'f') { // layered round canopies + pines = cover (Wargroove forest)
+    for (const [ox, sc, pine] of [[-16, 1, 0], [13, 0.85, 1], [0, 0.66, 0]]) {
+      const bx = sx + ox, by = sy + 6 - (sc === 0.66 ? 9 : 0);
+      ctx.fillStyle = 'rgba(15,25,10,0.35)';
+      ctx.beginPath(); ctx.ellipse(bx, by + 2, 15 * sc, 5 * sc, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#5a4030'; ctx.fillRect(bx - 2.4 * sc, by - 12 * sc, 4.8 * sc, 13 * sc);
+      ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 1.6; ctx.strokeRect(bx - 2.4 * sc, by - 12 * sc, 4.8 * sc, 13 * sc);
+      if (pine) {
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(bx - (16 - i * 4) * sc, by - 8 * sc - i * 10 * sc);
+          ctx.lineTo(bx, by - 27 * sc - i * 10 * sc);
+          ctx.lineTo(bx + (16 - i * 4) * sc, by - 8 * sc - i * 10 * sc);
+          ctx.closePath();
+          ctx.fillStyle = ['#2c5c34', '#37753f', '#45904c'][i]; ctx.fill();
+          ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,220,160,0.55)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(bx, by - 27 * sc - i * 10 * sc);
+          ctx.lineTo(bx + (16 - i * 4) * sc, by - 8 * sc - i * 10 * sc); ctx.stroke();
+        }
+      } else {
+        for (const [cx, cy, r, col] of [[-8, -20, 11, '#2c5c34'], [8, -20, 11, '#37753f'],
+          [0, -30, 13, '#45904c'], [-5, -26, 9, '#55a856']]) {
+          ctx.beginPath(); ctx.arc(bx + cx * sc, by + cy * sc, r * sc, 0, 7);
+          ctx.fillStyle = col; ctx.fill();
+          ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 1.8; ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,240,180,0.75)'; // sunlit leaf sparkle
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc(bx + (-8 + ((d * 97 + i * 29) % 17)) * sc, by + (-34 + ((d * 57 + i * 13) % 12)) * sc, 1.9, 0, 7);
+          ctx.fill();
+        }
+        if (d > 0.5) { ctx.fillStyle = '#ff8a6e'; ctx.beginPath(); ctx.arc(bx + 6 * sc, by - 24 * sc, 2.4, 0, 7); ctx.fill(); }
       }
     }
-  } else if (tile.ch === 'h') { // house, teal roof against the fire
-    ctx.fillStyle = '#c9b18e'; ctx.fillRect(sx - 21, sy - 24, 42, 28);
-    ctx.fillStyle = '#a8906c'; ctx.fillRect(sx - 21, sy - 24, 42, 6);
-    ctx.fillStyle = '#1f6e6e';
-    ctx.beginPath(); ctx.moveTo(sx - 27, sy - 22); ctx.lineTo(sx, sy - 46); ctx.lineTo(sx + 27, sy - 22);
-    ctx.lineTo(sx + 18, sy - 14); ctx.lineTo(sx, sy - 34); ctx.lineTo(sx - 18, sy - 14); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,220,170,0.5)'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(sx - 27, sy - 22); ctx.lineTo(sx, sy - 46); ctx.lineTo(sx + 27, sy - 22); ctx.stroke();
-    ctx.fillStyle = '#ffd98a'; ctx.fillRect(sx - 13, sy - 14, 8, 9); ctx.fillRect(sx + 6, sy - 14, 8, 9);
-    ctx.fillStyle = '#5a4030'; ctx.fillRect(sx - 4, sy - 12, 8, 16);
+  } else if (tile.ch === 'h') { // timber-frame house, shingled teal roof, chimney smoke
+    ctx.fillStyle = 'rgba(20,10,20,0.35)';
+    ctx.beginPath(); ctx.ellipse(sx, sy + 6, 30, 9, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e8d3ac'; ctx.fillRect(sx - 22, sy - 26, 44, 32);
+    ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 2.2; ctx.strokeRect(sx - 22, sy - 26, 44, 32);
+    ctx.fillStyle = '#c9ae82'; ctx.fillRect(sx + 8, sy - 26, 14, 32); // shaded side
+    ctx.strokeStyle = '#6e4c30'; ctx.lineWidth = 3; // timber frame
+    ctx.strokeRect(sx - 22, sy - 26, 44, 32);
+    ctx.beginPath();
+    ctx.moveTo(sx - 22, sy - 10); ctx.lineTo(sx + 22, sy - 10);
+    ctx.moveTo(sx - 8, sy - 26); ctx.lineTo(sx - 8, sy + 6);
+    ctx.moveTo(sx + 10, sy - 26); ctx.lineTo(sx + 10, sy + 6);
+    ctx.moveTo(sx - 22, sy - 26); ctx.lineTo(sx - 8, sy - 10);
+    ctx.moveTo(sx + 22, sy - 26); ctx.lineTo(sx + 10, sy - 10);
+    ctx.stroke();
+    // roof with shingle rows
+    ctx.beginPath();
+    ctx.moveTo(sx - 29, sy - 24); ctx.lineTo(sx, sy - 50); ctx.lineTo(sx + 29, sy - 24);
+    ctx.lineTo(sx + 20, sy - 15); ctx.lineTo(sx, sy - 38); ctx.lineTo(sx - 20, sy - 15);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(sx - 29, sy - 50, sx + 29, sy - 15);
+    rg.addColorStop(0, '#2a8a8a'); rg.addColorStop(0.55, '#1f6e6e'); rg.addColorStop(1, '#175454');
+    ctx.fillStyle = rg; ctx.fill(); ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(10,40,40,0.55)'; ctx.lineWidth = 1.6;
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 29 + i * 6.4, sy - 24 - i * 2); ctx.lineTo(sx, sy - 50 + i * 6.4);
+      ctx.lineTo(sx + 29 - i * 6.4, sy - 24 - i * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,230,180,0.8)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(sx - 29, sy - 24); ctx.lineTo(sx, sy - 50); ctx.lineTo(sx + 29, sy - 24); ctx.stroke();
+    // chimney + smoke puffs
+    ctx.fillStyle = '#8a6a52'; ctx.fillRect(sx + 13, sy - 52, 8, 14);
+    ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 1.8; ctx.strokeRect(sx + 13, sy - 52, 8, 14);
+    for (let i = 0; i < 3; i++) {
+      const rise = ((t * 9 + i * 13 + tile.x * 7) % 30);
+      ctx.fillStyle = `rgba(235,225,235,${(0.5 * (1 - rise / 30)).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(sx + 17 + rise * 0.35, sy - 56 - rise, 4 + rise * 0.22, 0, 7); ctx.fill();
+    }
+    // lit windows with cross frames + door
+    for (const wx of [-16, 13]) {
+      ctx.fillStyle = '#ffd98a'; ctx.fillRect(sx + wx, sy - 20, 9, 11);
+      ctx.strokeStyle = '#5a4030'; ctx.lineWidth = 2; ctx.strokeRect(sx + wx, sy - 20, 9, 11);
+      ctx.beginPath(); ctx.moveTo(sx + wx + 4.5, sy - 20); ctx.lineTo(sx + wx + 4.5, sy - 9);
+      ctx.moveTo(sx + wx, sy - 14.5); ctx.lineTo(sx + wx + 9, sy - 14.5); ctx.stroke();
+    }
+    ctx.fillStyle = '#5a4030'; ctx.fillRect(sx - 4.5, sy - 12, 9, 18);
+    ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 2; ctx.strokeRect(sx - 4.5, sy - 12, 9, 18);
+    ctx.fillStyle = '#ffd24f'; ctx.beginPath(); ctx.arc(sx + 2.4, sy - 3, 1.7, 0, 7); ctx.fill();
   } else if (tile.ch === 'g') { // village gate
     ctx.fillStyle = '#6e4c30';
     ctx.fillRect(sx - 26, sy - 44, 9, 48); ctx.fillRect(sx + 17, sy - 44, 9, 48);
@@ -173,31 +277,78 @@ function drawTerrainProp(ctx, tile, sx, sy, t) {
     for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(sx + i * 10, sy - 34); ctx.lineTo(sx + i * 10, sy + 4); ctx.stroke(); }
     ctx.fillStyle = '#ffd24f'; ctx.font = 'bold 11px Georgia'; ctx.textAlign = 'center';
     ctx.fillText(`GATE ${Math.max(0, G.gateHp)}`, sx, sy - 76);
-  } else if (tile.ch === 'c') { // dry crops, very flammable
-    ctx.strokeStyle = '#d8b25e'; ctx.lineWidth = 2;
-    for (let i = 0; i < 7; i++) {
-      const ox = -22 + i * 7 + d * 4, sway = Math.sin(t * 1.6 + i + tile.x) * 2;
-      ctx.beginPath(); ctx.moveTo(sx + ox, sy + 8);
-      ctx.quadraticCurveTo(sx + ox + sway, sy - 6, sx + ox + sway * 2, sy - 15 - (i % 3) * 3); ctx.stroke();
-      ctx.fillStyle = '#e8c96e'; ctx.beginPath(); ctx.arc(sx + ox + sway * 2, sy - 16 - (i % 3) * 3, 2.6, 0, 7); ctx.fill();
+  } else if (tile.ch === 'c') { // dry wheat, two rows, very flammable
+    ctx.strokeStyle = 'rgba(120,80,30,0.5)'; ctx.lineWidth = 2.4; // furrows
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath(); ctx.moveTo(sx + i * 13 - 16, sy + 10); ctx.lineTo(sx + i * 13 + 16, sy - 8); ctx.stroke();
+    }
+    for (let row = 0; row < 2; row++) {
+      for (let i = 0; i < 8; i++) {
+        const ox = -26 + i * 7.4 + row * 4 + d * 3, base = sy + 9 - row * 8;
+        const sway = Math.sin(t * 1.8 + i * 1.3 + tile.x + row) * 2.4;
+        const hgt = 19 + (i % 3) * 4 + row * 3;
+        ctx.strokeStyle = row ? '#c9963e' : '#e0b45a'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(sx + ox, base);
+        ctx.quadraticCurveTo(sx + ox + sway * 0.5, base - hgt * 0.6, sx + ox + sway, base - hgt); ctx.stroke();
+        ctx.fillStyle = '#f0c96a'; // grain head: stacked kernels
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          ctx.ellipse(sx + ox + sway + (k % 2 ? 2 : -2), base - hgt - k * 3.4, 2.7, 3.6, sway * 0.08, 0, 7);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(160,110,40,0.8)'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(sx + ox + sway, base - hgt - 6);
+        ctx.lineTo(sx + ox + sway - 3, base - hgt - 13);
+        ctx.moveTo(sx + ox + sway, base - hgt - 6);
+        ctx.lineTo(sx + ox + sway + 3.4, base - hgt - 13); ctx.stroke();
+      }
     }
   } else if (tile.ch === 'w') {
-    ctx.strokeStyle = 'rgba(180,235,255,0.75)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(200,245,255,0.85)'; ctx.lineWidth = 2.2;
     for (let i = 0; i < 3; i++) {
       const yy = sy - 7 + i * 7, off = Math.sin(t * 2.2 + i * 2 + tile.y) * 5;
       ctx.beginPath(); ctx.moveTo(sx - 20 + off, yy); ctx.quadraticCurveTo(sx + off, yy - 4, sx + 20 + off, yy); ctx.stroke();
     }
-  } else if (tile.ch === 'b') {
-    ctx.strokeStyle = 'rgba(60,40,24,0.65)'; ctx.lineWidth = 2;
-    for (let i = -2; i <= 2; i++) {
-      ctx.beginPath(); ctx.moveTo(sx + i * 13 - 8, sy + 9); ctx.lineTo(sx + i * 13 + 8, sy - 9); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; // sparkle glints
+    for (let i = 0; i < 4; i++) {
+      const gx = sx - 24 + ((d * 131 + i * 37 + Math.floor(t * 2) * 11) % 48);
+      const gy = sy - 10 + ((d * 71 + i * 17) % 20);
+      ctx.beginPath(); ctx.arc(gx, gy, 1.7, 0, 7); ctx.fill();
     }
-  } else if (tile.ch === 'r') {
-    ctx.fillStyle = '#7c7482';
-    ctx.beginPath(); ctx.moveTo(sx - 20, sy + 8); ctx.lineTo(sx - 8, sy - 22); ctx.lineTo(sx + 6, sy - 30);
-    ctx.lineTo(sx + 20, sy + 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,220,180,0.35)';
-    ctx.beginPath(); ctx.moveTo(sx - 8, sy - 22); ctx.lineTo(sx + 6, sy - 30); ctx.lineTo(sx + 10, sy + 8); ctx.lineTo(sx - 2, sy + 8); ctx.closePath(); ctx.fill();
+  } else if (tile.ch === 'b') {
+    for (let i = -2; i <= 2; i++) { // planks with gaps, grain and nails
+      ctx.save(); ctx.translate(sx + i * 13, sy); ctx.rotate(-0.46);
+      ctx.fillStyle = i % 2 ? '#b8895a' : '#a87c4e';
+      ctx.fillRect(-5.4, -17, 10.8, 34);
+      ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 1.7; ctx.strokeRect(-5.4, -17, 10.8, 34);
+      ctx.strokeStyle = 'rgba(90,60,30,0.6)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(-1.6, -15); ctx.lineTo(-1.6, 15); ctx.stroke();
+      ctx.fillStyle = '#4a3a2a';
+      ctx.beginPath(); ctx.arc(0, -13, 1.5, 0, 7); ctx.arc(0, 13, 1.5, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+  } else if (tile.ch === 'r') { // faceted crag, sunlit face, scree
+    ctx.fillStyle = 'rgba(20,14,28,0.35)';
+    ctx.beginPath(); ctx.ellipse(sx, sy + 8, 26, 7, 0, 0, 7); ctx.fill();
+    const faces = [
+      [[-24, 9], [-12, -20], [-2, -34], [2, 9], '#6e6478'],
+      [[-2, -34], [10, -26], [16, 9], [2, 9], '#968ca3'],
+      [[10, -26], [24, 9], [16, 9], '#7d7488'],
+      [[-12, -20], [-2, -34], [-6, -12], '#857b94'],
+    ];
+    for (const [a, b, c, dd, col] of faces) {
+      ctx.beginPath(); ctx.moveTo(sx + a[0], sy + a[1]); ctx.lineTo(sx + b[0], sy + b[1]);
+      ctx.lineTo(sx + c[0], sy + c[1]); if (dd) ctx.lineTo(sx + dd[0], sy + dd[1]);
+      ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,230,190,0.85)'; ctx.lineWidth = 2.2; // ridge light
+    ctx.beginPath(); ctx.moveTo(sx - 2, sy - 34); ctx.lineTo(sx + 10, sy - 26); ctx.stroke();
+    ctx.fillStyle = '#8a8098';
+    for (const [ox, oy, r] of [[-20, 10, 4], [18, 11, 3.4], [6, 12, 2.8]]) {
+      ctx.beginPath(); ctx.arc(sx + ox, sy + oy, r, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
   } else if (tile.ch === 't') { // shrine: torii + lanterns
     ctx.fillStyle = '#b8433a';
     ctx.fillRect(sx - 18, sy - 34, 5, 36); ctx.fillRect(sx + 13, sy - 34, 5, 36);
@@ -214,13 +365,27 @@ function drawTerrainProp(ctx, tile, sx, sy, t) {
       ctx.fill();
     }
     if (tile.ch === '.') { // grass tufts + occasional flower
-      ctx.strokeStyle = 'rgba(160,210,110,0.42)'; ctx.lineWidth = 1.4;
-      for (let i = 0; i < 4; i++) {
-        const ox = -16 + ((d * 131 + i * 23) % 32);
-        ctx.beginPath(); ctx.moveTo(sx + ox, sy + 6); ctx.lineTo(sx + ox - 2, sy - 3); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(sx + ox + 3, sy + 6); ctx.lineTo(sx + ox + 5, sy - 4); ctx.stroke();
+      for (let i = 0; i < 7; i++) { // blade clusters
+        const ox = -24 + ((d * 131 + i * 23) % 48), oy = 8 - ((d * 57 + i * 11) % 15);
+        ctx.strokeStyle = i % 2 ? 'rgba(190,235,130,0.75)' : 'rgba(70,130,50,0.8)';
+        ctx.lineWidth = 1.9;
+        for (const lean of [-3, 0, 3]) {
+          ctx.beginPath(); ctx.moveTo(sx + ox, sy + oy);
+          ctx.quadraticCurveTo(sx + ox + lean * 0.5, sy + oy - 5, sx + ox + lean, sy + oy - 9);
+          ctx.stroke();
+        }
       }
-      if (d > 0.72) { ctx.fillStyle = '#ffb7d5'; ctx.beginPath(); ctx.arc(sx + 10, sy - 2, 2.6, 0, 7); ctx.fill(); }
+      if (d > 0.4) { // wildflowers
+        for (const [fx, fy, col] of [[-12, 2, '#ffb7d5'], [9, -3, '#ffe9a8'], [18, 5, '#c9a8ff']]) {
+          if ((d * 10 + fx) % 3 < 1) continue;
+          ctx.fillStyle = col;
+          for (let p = 0; p < 5; p++) {
+            const a = p / 5 * Math.PI * 2;
+            ctx.beginPath(); ctx.arc(sx + fx + Math.cos(a) * 2.4, sy + fy + Math.sin(a) * 2.4, 2, 0, 7); ctx.fill();
+          }
+          ctx.fillStyle = '#f28a3d'; ctx.beginPath(); ctx.arc(sx + fx, sy + fy, 1.7, 0, 7); ctx.fill();
+        }
+      }
     }
     if (tile.ch === 's' && d > 0.45) { // terrace shrubs soften the stone
       ctx.fillStyle = '#4a7440';

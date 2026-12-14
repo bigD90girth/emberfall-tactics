@@ -106,7 +106,21 @@ function drawUnitCard(ctx, x, y, w) {
     ctx.fillText('Enemy bubbles show their intent.', x + 16, y + 160);
     return;
   }
-  drawUnitFigure(ctx, unit, x + 46, y + 96, 1.05);
+  // portrait stage: arched backdrop in class colour + pedestal (FE presentation)
+  ctx.save();
+  roundRect(ctx, x + 12, y + 12, 68, 88, 10); ctx.clip();
+  const pg = ctx.createLinearGradient(x + 12, y + 12, x + 12, y + 100);
+  pg.addColorStop(0, unit.color); pg.addColorStop(1, 'rgba(24,16,38,0.9)');
+  ctx.globalAlpha = 0.5; ctx.fillStyle = pg; ctx.fillRect(x + 12, y + 12, 68, 88);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(255,220,170,0.25)';
+  ctx.beginPath(); ctx.arc(x + 46, y + 44, 27, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(10,6,18,0.55)';
+  ctx.beginPath(); ctx.ellipse(x + 46, y + 95, 25, 6, 0, 0, 7); ctx.fill();
+  ctx.restore();
+  roundRect(ctx, x + 12, y + 12, 68, 88, 10);
+  ctx.strokeStyle = 'rgba(232,182,76,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  drawUnitFigure(ctx, unit, x + 46, y + 97, 0.98);
   ctx.textAlign = 'left';
   ctx.fillStyle = unit.color; ctx.font = 'bold 21px Georgia';
   ctx.fillText(unit.name, x + 92, y + 34);
@@ -166,19 +180,39 @@ function drawForecast(ctx, x, y, w) {
     ctx.restore();
     ctx.textAlign = 'left';
   }
-  ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 17px Georgia';
-  ctx.fillText(`${f.attacker.name} — ${f.ability.icon} ${f.ability.name}`, x + 16, yy + 53);
-  ctx.fillStyle = '#ffb0a0';
-  ctx.fillText(`→ ${f.defender.name}  (HP ${Math.max(0, f.defender.hp)}/${f.defender.maxHp})`, x + 16, yy + 76);
+  // Fire Emblem VS row: both portraits face off, names blue vs red
+  for (const [u, cx, col] of [[f.attacker, x + 38, '#9ad8ff'], [f.defender, x + w - 38, '#ff9a8a']]) {
+    ctx.save();
+    roundRect(ctx, cx - 27, yy + 36, 54, 52, 8); ctx.clip();
+    ctx.globalAlpha = 0.4; ctx.fillStyle = u.color; ctx.fillRect(cx - 27, yy + 36, 54, 52);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(10,6,18,0.5)';
+    ctx.beginPath(); ctx.ellipse(cx, yy + 85, 19, 4.4, 0, 0, 7); ctx.fill();
+    ctx.restore();
+    roundRect(ctx, cx - 27, yy + 36, 54, 52, 8);
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    drawUnitFigure(ctx, u, cx, yy + 86, 0.56);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#9ad8ff'; ctx.font = 'bold 16.5px Georgia';
+  ctx.fillText(f.attacker.name, x + w / 2, yy + 52);
+  ctx.fillStyle = '#ffd98a'; ctx.font = 'bold 13.5px Georgia';
+  ctx.fillText(`${f.ability.icon} ${f.ability.name}`, x + w / 2, yy + 70);
+  ctx.fillStyle = '#ff9a8a'; ctx.font = 'bold 16.5px Georgia';
+  ctx.fillText(`→ ${f.defender.name}`, x + w / 2, yy + 88);
+  ctx.textAlign = 'left';
   // defender HP bar with the incoming damage shown as the part that disappears
   const barW = w - 32, hpFrac = Math.max(0, f.defender.hp / f.defender.maxHp);
   const afterFrac = Math.max(0, (f.defender.hp - f.damage) / f.defender.maxHp);
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  roundRect(ctx, x + 16, yy + 84, barW, 11, 5); ctx.fill();
+  roundRect(ctx, x + 16, yy + 94, barW, 11, 5); ctx.fill();
   ctx.fillStyle = '#ff8a3d';
-  if (hpFrac > 0) { roundRect(ctx, x + 16, yy + 84, barW * hpFrac, 11, 5); ctx.fill(); }
+  if (hpFrac > 0) { roundRect(ctx, x + 16, yy + 94, barW * hpFrac, 11, 5); ctx.fill(); }
   ctx.fillStyle = '#57d977';
-  if (afterFrac > 0) { roundRect(ctx, x + 16, yy + 84, barW * afterFrac, 11, 5); ctx.fill(); }
+  if (afterFrac > 0) { roundRect(ctx, x + 16, yy + 94, barW * afterFrac, 11, 5); ctx.fill(); }
+  ctx.fillStyle = '#fff4e0'; ctx.font = 'bold 10.5px Georgia'; ctx.textAlign = 'right';
+  ctx.fillText(`HP ${Math.max(0, f.defender.hp)} → ${Math.max(0, f.defender.hp - f.damage)} / ${f.defender.maxHp}`, x + w - 20, yy + 103);
+  ctx.textAlign = 'left';
   // big readable numbers
   ctx.textAlign = 'center';
   const cols = [
@@ -192,15 +226,15 @@ function drawForecast(ctx, x, y, w) {
     ctx.save();
     ctx.shadowColor = color; ctx.shadowBlur = 12;
     ctx.fillStyle = color; ctx.font = 'bold 38px Georgia';
-    ctx.fillText(value, cx, yy + 132);
+    ctx.fillText(value, cx, yy + 140);
     ctx.restore();
     ctx.fillStyle = '#e8d9c0'; ctx.font = 'bold 11.5px Georgia';
-    ctx.fillText(label, cx, yy + 149);
+    ctx.fillText(label, cx, yy + 157);
   });
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffd9a8'; ctx.font = 'bold 14px Georgia';
   const notes = f.notes.length ? f.notes.join(' · ') : 'Clean shot, no modifiers';
-  wrapText(ctx, notes, x + 16, yy + 166, w - 32, 16);
+  wrapText(ctx, notes, x + 16, yy + 174, w - 32, 16);
   button(ctx, 'confirm-attack', x + 14, yy + 190, (w - 36) / 2, 32, '✔ ATTACK (Enter)', { primary: true, fontSize: 14.5, glow: 'rgba(255,120,60,0.6)' });
   button(ctx, 'cancel-attack', x + 22 + (w - 36) / 2, yy + 190, (w - 36) / 2, 32, '✖ Cancel (Esc)', { fontSize: 14.5 });
   ctx.restore();

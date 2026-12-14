@@ -47,6 +47,9 @@ follow the same flow as mouse clicks.
   +damage and +range from above, knockback fall damage in the forecast.
 - **Readable combat** — turn-order strip by speed, HP bars and status pips, enemy
   intents, miss feedback that says *why* ("MISS — cover!"), floating damage numbers.
+- **Hand-drawn chibi units** — every hero and raider is drawn in code with cel
+  shading, armour, capes and oversized weapons, on textured terrain: wheat you
+  can count, timber-frame houses with smoking chimneys, brick cliff faces.
 - **Campaign glue** — star ratings by speed and losses, a boon choice between maps
   (+HP, +ATK, or +MOVE for the whole squad), victory and defeat screens.
 - Enemy AI that paths around fire, prefers high ground, focuses your wounded, and

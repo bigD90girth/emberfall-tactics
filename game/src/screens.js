@@ -74,8 +74,8 @@ export function drawRoster(ctx) {
     }
     const fake = { side: 'hero', kind: cls.id, color: cls.color, cloak: cls.cloak, weapon: cls.weapon, flash: 0 };
     ctx.fillStyle = 'rgba(10,5,18,0.45)';
-    ctx.beginPath(); ctx.ellipse(x + 58, y + lift + 118, 36, 11, 0, 0, 7); ctx.fill();
-    drawUnitFigure(ctx, fake, x + 58, y + lift + 116, 1.5);
+    ctx.beginPath(); ctx.ellipse(x + 52, y + lift + 120, 30, 9, 0, 0, 7); ctx.fill();
+    drawUnitFigure(ctx, fake, x + 52, y + lift + 118, 1.16);
     ctx.textAlign = 'left';
     ctx.fillStyle = cls.color; ctx.font = 'bold 23px Georgia';
     ctx.fillText(cls.name, x + 112, y + lift + 44);
